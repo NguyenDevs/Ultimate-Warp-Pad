@@ -201,6 +201,7 @@ public class WarpListener implements Listener {
     public void onPlayerToggleSneak(PlayerToggleSneakEvent event) {
         if (!event.isSneaking()) return;
         Player player = event.getPlayer();
+        if (player.getOpenInventory().getTopInventory().getHolder(false) instanceof AbstractGUI) return;
         Warp warp = playerOnWarp.get(player.getUniqueId());
         if (warp == null) return;
         if (configManager.isDisabledWorld(player.getWorld().getName())) {
