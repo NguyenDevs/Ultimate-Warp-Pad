@@ -57,6 +57,7 @@ public class ConfigManager {
     private CostType defaultPlayerWarpCostType;
     private double defaultPlayerWarpCost;
     private Material defaultCostItemMaterial;
+    private boolean fallDamage;
 
     public ConfigManager(JavaPlugin plugin) {
         this.plugin = plugin;
@@ -99,6 +100,7 @@ public class ConfigManager {
         travelStartSounds = config.getStringList("warp.start-sounds");
         travelWarmupSounds = config.getStringList("warp.warmup-sounds");
         travelCancelSounds = config.getStringList("warp.cancel-sounds");
+        fallDamage = config.getBoolean("warp.fall-damage", false);
 
         allowPlayerEditCost = config.getBoolean("cost.allow-player-edit-cost", false);
         defaultAdminWarpCostType = parseCostType(config.getString("cost.admin-warp.type", "FREE"));
@@ -271,6 +273,10 @@ public class ConfigManager {
 
     public Material getDefaultCostItemMaterial() {
         return defaultCostItemMaterial;
+    }
+
+    public boolean isFallDamage() {
+        return fallDamage;
     }
 
     public void playSounds(World world, Location loc, List<String> sounds) {
