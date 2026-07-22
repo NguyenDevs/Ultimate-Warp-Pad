@@ -1,6 +1,7 @@
 package org.nguyendevs.ultimateWarpPad.listener;
 
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -151,8 +152,11 @@ public class WarpListener implements Listener {
                 warp.setWarpName(warpName);
                 warp.setLocation(loc);
                 warp.setType(WarpType.PLAYER);
-                warp.setCostType(CostType.XP);
-                warp.setCost(-1);
+                warp.setCostType(configManager.getDefaultPlayerWarpCostType());
+                warp.setCost(configManager.getDefaultPlayerWarpCost());
+                if (configManager.getDefaultPlayerWarpCostType() == CostType.ITEM) {
+                    warp.setCostItemMaterial(configManager.getDefaultCostItemMaterial());
+                }
                 warp.setRange(1000);
 
                 if (warpManager.createWarp(warp)) {
@@ -242,8 +246,9 @@ public class WarpListener implements Listener {
         Player player = event.getPlayer();
         boolean hasNamePending = settingsGUI.hasPendingNameChange(player.getUniqueId());
         boolean hasCostPending = settingsGUI.hasPendingCostAmount(player.getUniqueId());
+        boolean hasMaterialPending = settingsGUI.hasPendingCostMaterial(player.getUniqueId());
         boolean hasDeletePending = settingsGUI.hasPendingDeletion(player.getUniqueId());
-        if (!hasNamePending && !hasCostPending && !hasDeletePending) return;
+        if (!hasNamePending && !hasCostPending && !hasMaterialPending && !hasDeletePending) return;
 
         event.setCancelled(true);
         String message = event.getMessage().trim();
@@ -253,6 +258,8 @@ public class WarpListener implements Listener {
                 processNameChange(player, message);
             } else if (hasCostPending) {
                 processCostAmount(player, message);
+            } else if (hasMaterialPending) {
+                processCostMaterial(player, message);
             } else if (hasDeletePending) {
                 processDeleteConfirm(player, message);
             }
@@ -309,6 +316,38 @@ public class WarpListener implements Listener {
             settingsGUI.open(player, data);
         } catch (NumberFormatException e) {
             messageManager.send(player, "prompt.invalid_cost_amount");
+        }
+    }
+
+    private void processCostMaterial(Player player, String message) {
+        if (message.equalsIgnoreCase("cancel")) {
+            SettingsGUI.PendingData data = settingsGUI.removePendingCostMaterial(player.getUniqueId());
+            messageManager.send(player, "prompt.enter_name_cancelled");
+            if (data != null) {
+                settingsGUI.open(player, data);
+            }
+            return;
+        }
+
+        SettingsGUI.PendingData data = settingsGUI.removePendingCostMaterial(player.getUniqueId());
+        if (data == null) return;
+        Warp warp = data.warp();
+
+        try {
+            Material mat = Material.matchMaterial(message.toUpperCase());
+            if (mat == null || mat == Material.AIR) {
+                messageManager.send(player, "prompt.invalid_cost_material");
+                return;
+            }
+            Material oldMat = warp.getCostItemMaterial();
+            warp.setCostItemMaterial(mat);
+            warpManager.saveWarp(warp);
+            messageManager.send(player, "warp.cost_changed",
+                    Map.of("old", oldMat != null ? oldMat.name() : "AIR",
+                            "new", mat.name()));
+            settingsGUI.open(player, data);
+        } catch (Exception e) {
+            messageManager.send(player, "prompt.invalid_cost_material");
         }
     }
 
