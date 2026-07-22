@@ -24,6 +24,7 @@ public class SettingsGUI {
 
     private static final int SLOT_ITEM1 = 9;
     private static final int SLOT_ITEM2 = 11;
+    private static final int SLOT_ITEM3 = 12;
     private static final int SLOT_ITEM4 = 13;
     private static final int SLOT_ICON = 15;
     private static final int SLOT_DELETE = 17;
@@ -38,6 +39,7 @@ public class SettingsGUI {
     private final ConfigManager configManager;
     private final Map<UUID, PendingData> pendingNameChanges;
     private final Map<UUID, PendingData> pendingCostAmounts;
+    private final Map<UUID, PendingData> pendingCostMaterials;
     private final Map<UUID, PendingData> pendingDeletions;
 
     private IconSelectionGUI iconSelectionGUI;
@@ -49,6 +51,7 @@ public class SettingsGUI {
         this.configManager = configManager;
         this.pendingNameChanges = new ConcurrentHashMap<>();
         this.pendingCostAmounts = new ConcurrentHashMap<>();
+        this.pendingCostMaterials = new ConcurrentHashMap<>();
         this.pendingDeletions = new ConcurrentHashMap<>();
     }
 
@@ -109,7 +112,11 @@ public class SettingsGUI {
         Material mat = switch (warp.getCostType()) {
             case FREE -> Material.BARRIER;
             case XP -> Material.EXPERIENCE_BOTTLE;
-            case MONEY -> Material.EMERALD;
+            case VAULT -> Material.EMERALD;
+            case ITEM -> {
+                Material m = warp.getCostItemMaterial();
+                yield (m != null && m != Material.AIR) ? m : Material.DIAMOND;
+            }
         };
         ItemStack item = new ItemStack(mat);
         ItemMeta meta = item.getItemMeta();
@@ -122,10 +129,17 @@ public class SettingsGUI {
         lore.add(messageManager.get("gui.settings.cost.type_line",
                 Map.of("type", warp.getCostType().name()))
                 .decoration(TextDecoration.ITALIC, false));
+        if (warp.getCostType() == CostType.ITEM && warp.getCostItemMaterial() != null && warp.getCostItemMaterial() != Material.AIR) {
+            lore.add(messageManager.buildComponent("&7Material: &a" + warp.getCostItemMaterial().name())
+                    .decoration(TextDecoration.ITALIC, false));
+        }
         lore.add(messageManager.get("gui.settings.cost.amount_line",
                 Map.of("amount", amountText))
                 .decoration(TextDecoration.ITALIC, false));
-        lore.addAll(messageManager.getComponentList("gui.settings.cost.lore").stream()
+        String lorePath = warp.getCostType() == CostType.ITEM
+                ? "gui.settings.cost.lore_item"
+                : "gui.settings.cost.lore";
+        lore.addAll(messageManager.getComponentList(lorePath).stream()
                 .map(c -> c.decoration(TextDecoration.ITALIC, false))
                 .toList());
         meta.lore(lore);
@@ -229,6 +243,16 @@ public class SettingsGUI {
         messageManager.send(player, "prompt.enter_name");
     }
 
+    private void handleCostClick(InventoryClickEvent event, Player player, GUI gui) {
+        if (event.isRightClick()) {
+            handleCostAmountPrompt(player, gui);
+        } else if (event.isShiftClick() && gui.warp.getCostType() == CostType.ITEM) {
+            handleCostMaterialPrompt(player, gui);
+        } else {
+            handleCostTypeCycle(gui);
+        }
+    }
+
     private void handleCostTypeCycle(GUI gui) {
         Warp warp = gui.warp;
         CostType[] types = CostType.values();
@@ -237,8 +261,12 @@ public class SettingsGUI {
         if (types[next] == CostType.FREE) {
             warp.setCost(-1);
         }
+        if (types[next] == CostType.ITEM && (warp.getCostItemMaterial() == null || warp.getCostItemMaterial() == Material.AIR)) {
+            warp.setCostItemMaterial(configManager.getDefaultCostItemMaterial());
+        }
         warpManager.saveWarp(warp);
-        gui.getInventory().setItem(SLOT_ITEM2, createCostItem(warp));
+        int slot = gui.warp.getType() == WarpType.ADMIN ? SLOT_ITEM2 : SLOT_ITEM3;
+        gui.getInventory().setItem(slot, createCostItem(warp));
     }
 
     private void handleCostAmountPrompt(Player player, GUI gui) {
@@ -273,6 +301,13 @@ public class SettingsGUI {
         iconSelectionGUI.open(player, gui.warp, gui.fromSelection);
     }
 
+    private void handleCostMaterialPrompt(Player player, GUI gui) {
+        if (gui.warp.getCostType() != CostType.ITEM) return;
+        player.closeInventory();
+        pendingCostMaterials.put(player.getUniqueId(), new PendingData(gui.warp, gui.fromSelection));
+        messageManager.send(player, "prompt.enter_cost_material");
+    }
+
     private void handleDeletePrompt(Player player, GUI gui) {
         player.closeInventory();
         pendingDeletions.put(player.getUniqueId(), new PendingData(gui.warp, gui.fromSelection));
@@ -300,6 +335,13 @@ public class SettingsGUI {
         return PLAYER_RANGES;
     }
 
+    private boolean canEditCost(Player player, Warp warp) {
+        if (player.hasPermission("uwp.admin")) return true;
+        if (!warp.isOwner(player.getUniqueId())) return false;
+        if (configManager.isAllowPlayerEditCost()) return true;
+        return player.hasPermission("uwp.user.cost");
+    }
+
     public void close(Player player) {
     }
 
@@ -319,6 +361,14 @@ public class SettingsGUI {
         return pendingCostAmounts.containsKey(playerUUID);
     }
 
+    public PendingData removePendingCostMaterial(UUID playerUUID) {
+        return pendingCostMaterials.remove(playerUUID);
+    }
+
+    public boolean hasPendingCostMaterial(UUID playerUUID) {
+        return pendingCostMaterials.containsKey(playerUUID);
+    }
+
     public PendingData getPendingDeletion(UUID playerUUID) {
         return pendingDeletions.get(playerUUID);
     }
@@ -335,6 +385,7 @@ public class SettingsGUI {
         UUID uuid = player.getUniqueId();
         pendingNameChanges.remove(uuid);
         pendingCostAmounts.remove(uuid);
+        pendingCostMaterials.remove(uuid);
         pendingDeletions.remove(uuid);
     }
 
@@ -353,6 +404,9 @@ public class SettingsGUI {
             if (warp.getType() == WarpType.PLAYER) {
                 inventory.setItem(SLOT_ITEM1, createVisibilityItem(warp));
                 inventory.setItem(SLOT_ITEM2, createNameItem(warp));
+                if (canEditCost(player, warp)) {
+                    inventory.setItem(SLOT_ITEM3, createCostItem(warp));
+                }
                 inventory.setItem(SLOT_ITEM4, createRangeItem(warp, player));
             } else {
                 inventory.setItem(SLOT_ITEM1, createNameItem(warp));
@@ -398,11 +452,11 @@ public class SettingsGUI {
                         handleNameChange(player, this);
                         return;
                     }
-
-                    if (event.isRightClick()) {
-                        handleCostAmountPrompt(player, this);
-                    } else {
-                        handleCostTypeCycle(this);
+                    handleCostClick(event, player, this);
+                }
+                case SLOT_ITEM3 -> {
+                    if (warp.getType() == WarpType.PLAYER) {
+                        handleCostClick(event, player, this);
                     }
                 }
                 case SLOT_ITEM4 -> handleRangeCycle(player, this);

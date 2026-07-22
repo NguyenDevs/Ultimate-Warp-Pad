@@ -83,6 +83,7 @@ public class DatabaseManager {
                     "z DOUBLE NOT NULL, " +
                     "cost_type VARCHAR(10) NOT NULL DEFAULT 'XP', " +
                     "cost DOUBLE NOT NULL DEFAULT -1, " +
+                    "cost_item_material VARCHAR(50) NOT NULL DEFAULT 'AIR', " +
                     "range_val INT NOT NULL DEFAULT -1, " +
                     "icon VARCHAR(50) NOT NULL DEFAULT 'NETHER_STAR', " +
                     "is_public BOOLEAN NOT NULL DEFAULT FALSE, " +
@@ -155,6 +156,11 @@ public class DatabaseManager {
         warp.setLocation(new Location(world, rs.getDouble("x"), rs.getDouble("y"), rs.getDouble("z")));
         warp.setCostType(CostType.valueOf(rs.getString("cost_type")));
         warp.setCost(rs.getDouble("cost"));
+        String matName = rs.getString("cost_item_material");
+        if (matName != null) {
+            Material mat = Material.matchMaterial(matName);
+            if (mat != null) warp.setCostItemMaterial(mat);
+        }
         warp.setRange(rs.getInt("range_val"));
         warp.setIcon(Material.matchMaterial(rs.getString("icon")));
         if (warp.getIcon() == null) warp.setIcon(Material.NETHER_STAR);
@@ -168,8 +174,8 @@ public class DatabaseManager {
         return CompletableFuture.runAsync(() -> {
             try {
                 String sql = "MERGE INTO warps (composite_id, owner_uuid, warp_id, warp_name, world, x, y, z, " +
-                        "cost_type, cost, range_val, icon, is_public, warp_type, schematic_variant) " +
-                        "KEY(composite_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                        "cost_type, cost, cost_item_material, range_val, icon, is_public, warp_type, schematic_variant) " +
+                        "KEY(composite_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
                 try (PreparedStatement ps = connection.prepareStatement(sql)) {
                     String ownerStr = (warp.getOwner() == null) ? Warp.ADMIN_UUID.toString() : warp.getOwner().toString();
@@ -184,11 +190,12 @@ public class DatabaseManager {
                     ps.setDouble(8, warp.getZ());
                     ps.setString(9, warp.getCostType().name());
                     ps.setDouble(10, warp.getCost());
-                    ps.setInt(11, warp.getRange());
-                    ps.setString(12, warp.getIcon().name());
-                    ps.setBoolean(13, warp.isPublic());
-                    ps.setString(14, warp.getType().name());
-                    ps.setInt(15, warp.getSchematicVariant());
+                    ps.setString(11, warp.getCostItemMaterial().name());
+                    ps.setInt(12, warp.getRange());
+                    ps.setString(13, warp.getIcon().name());
+                    ps.setBoolean(14, warp.isPublic());
+                    ps.setString(15, warp.getType().name());
+                    ps.setInt(16, warp.getSchematicVariant());
                     ps.executeUpdate();
                 }
 

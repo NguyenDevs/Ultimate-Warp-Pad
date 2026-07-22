@@ -12,6 +12,7 @@ import com.sk89q.worldedit.math.BlockVector3;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -203,7 +204,7 @@ public class WarpManager {
         return switch (warp.getCostType()) {
             case FREE -> true;
             case XP -> getTotalExperience(player) >= (int) warp.getCost();
-            case MONEY -> {
+            case VAULT -> {
                 if (!plugin.getServer().getPluginManager().isPluginEnabled("Vault")) {
                     yield false;
                 }
@@ -211,12 +212,25 @@ public class WarpManager {
                         net.milkbowl.vault.economy.Economy.class);
                 yield rsp != null && rsp.getProvider().has(player, warp.getCost());
             }
+            case ITEM -> {
+                Material mat = warp.getCostItemMaterial();
+                if (mat == null || mat == Material.AIR) yield true;
+                yield countItem(player, mat) >= (int) warp.getCost();
+            }
         };
     }
 
     public int getMissingXp(Player player, Warp warp) {
         int cost = (int) warp.getCost();
         int have = getTotalExperience(player);
+        return Math.max(0, cost - have);
+    }
+
+    public int getMissingItemAmount(Player player, Warp warp) {
+        int cost = (int) warp.getCost();
+        Material mat = warp.getCostItemMaterial();
+        if (mat == null || mat == Material.AIR) return 0;
+        int have = countItem(player, mat);
         return Math.max(0, cost - have);
     }
 
@@ -229,7 +243,7 @@ public class WarpManager {
                 setTotalExperience(player, total - (int) warp.getCost());
                 yield true;
             }
-            case MONEY -> {
+            case VAULT -> {
                 var rsp = plugin.getServer().getServicesManager().getRegistration(
                         net.milkbowl.vault.economy.Economy.class);
                 if (rsp != null) {
@@ -237,6 +251,12 @@ public class WarpManager {
                     yield true;
                 }
                 yield false;
+            }
+            case ITEM -> {
+                Material mat = warp.getCostItemMaterial();
+                if (mat == null || mat == Material.AIR) yield true;
+                removeItem(player, mat, (int) warp.getCost());
+                yield true;
             }
         };
     }
@@ -465,6 +485,29 @@ public class WarpManager {
             }
         }
         return ids;
+    }
+
+    private int countItem(Player player, Material mat) {
+        int count = 0;
+        for (org.bukkit.inventory.ItemStack item : player.getInventory().all(mat).values()) {
+            count += item.getAmount();
+        }
+        return count;
+    }
+
+    private void removeItem(Player player, Material mat, int amount) {
+        int remaining = amount;
+        for (org.bukkit.inventory.ItemStack item : player.getInventory().all(mat).values()) {
+            if (remaining <= 0) break;
+            int stackSize = item.getAmount();
+            if (stackSize <= remaining) {
+                remaining -= stackSize;
+                item.setAmount(0);
+            } else {
+                item.setAmount(stackSize - remaining);
+                remaining = 0;
+            }
+        }
     }
 
     public static String toRoman(int n) {
