@@ -187,7 +187,10 @@ gui:
         - "&a▸ Left-click: &7Switch type"
         - "&a▸ Right-click: &7Set custom amount"
         - "&a▸ Shift+Click: &7Set item material"
-      free: "&7Cost: &aFree"
+      free: "&aFree"
+      admin_disabled:
+        - " "
+        - "&cThis feature has been disabled by an administrator."
     delete:
       name: "&cDelete Warp"
       lore:
