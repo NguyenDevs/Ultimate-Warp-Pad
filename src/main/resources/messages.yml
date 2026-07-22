@@ -30,10 +30,12 @@ warp:
 
 cost:
   not_enough_xp: "&cYou &eneed %amount% &cXP. You're missing &e%missing% &cXP."
-  not_enough_money: "&cYou need &e$%amount%."
+  not_enough_vault: "&cYou need &e$%amount%."
+  not_enough_item: "&cYou need &e%amount%x %item%&c. You're missing &e%missing%&c."
   vault_not_found: "&cVault economy plugin not found."
   deducted_xp: "&8Spent &7%amount% XP."
-  deducted_money: "&8Paid &7$%amount%."
+  deducted_vault: "&8Paid &7$%amount%."
+  deducted_item: "&7Paid &e%amount%x %item%&7."
 
 travel_chat:
   start: "&7Warping..."
@@ -179,6 +181,12 @@ gui:
         - "&8Charged each time a player teleports."
         - "&a▸ Left-click: &7Switch type"
         - "&a▸ Right-click: &7Set custom amount"
+      lore_item:
+        - " "
+        - "&8Charged each time a player teleports."
+        - "&a▸ Left-click: &7Switch type"
+        - "&a▸ Right-click: &7Set custom amount"
+        - "&a▸ Shift+Click: &7Set item material"
       free: "&7Cost: &aFree"
     delete:
       name: "&cDelete Warp"
@@ -236,7 +244,9 @@ prompt:
   enter_name_cancelled: "&cName change cancelled."
   enter_name_saved: "&aWarp name saved."
   enter_cost_amount: "&eEnter the cost amount."
+  enter_cost_material: "&eEnter the material name for the cost item."
   invalid_cost_amount: "&cInvalid number."
+  invalid_cost_material: "&cInvalid material name."
   delete_confirm: "&cType &econfirm &cto delete or &ecancel &cto abort."
   delete_cancelled: "&aDeletion cancelled."
 

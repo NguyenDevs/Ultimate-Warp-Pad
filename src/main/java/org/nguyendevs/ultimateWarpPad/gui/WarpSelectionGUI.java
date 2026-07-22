@@ -276,8 +276,13 @@ public class WarpSelectionGUI {
         }
 
         if (costWarp.getCost() >= 0) {
-            messageManager.send(player, "cost.deducted_" + costWarp.getCostType().name().toLowerCase(),
-                    Map.of("amount", String.valueOf((int) costWarp.getCost())));
+            Map<String, String> placeholders = new HashMap<>(Map.of(
+                    "amount", String.valueOf((int) costWarp.getCost())));
+            if (costWarp.getCostType() == CostType.ITEM) {
+                placeholders.put("item", costWarp.getCostItemMaterial() != null
+                        ? costWarp.getCostItemMaterial().name() : "AIR");
+            }
+            messageManager.send(player, "cost.deducted_" + costWarp.getCostType().name().toLowerCase(), placeholders);
         }
 
         Location sourceLoc = source.getLocation();
@@ -510,12 +515,17 @@ public class WarpSelectionGUI {
                         travelQueue.onComplete(destination);
                         String costType = costWarp.getCostType().name().toLowerCase();
                         int amount = (int) costWarp.getCost();
-                        int missing = costWarp.getCostType() == CostType.XP
-                                ? warpManager.getMissingXp(player, costWarp)
-                                : 0;
-                        messageManager.send(player, "cost.not_enough_" + costType,
-                                Map.of("amount", String.valueOf(amount),
-                                        "missing", String.valueOf(missing)));
+                        Map<String, String> placeholders = new HashMap<>(Map.of(
+                                "amount", String.valueOf(amount),
+                                "missing", "0"));
+                        if (costWarp.getCostType() == CostType.XP) {
+                            placeholders.put("missing", String.valueOf(warpManager.getMissingXp(player, costWarp)));
+                        } else if (costWarp.getCostType() == CostType.ITEM) {
+                            placeholders.put("missing", String.valueOf(warpManager.getMissingItemAmount(player, costWarp)));
+                            placeholders.put("item", costWarp.getCostItemMaterial() != null
+                                    ? costWarp.getCostItemMaterial().name() : "AIR");
+                        }
+                        messageManager.send(player, "cost.not_enough_" + costType, placeholders);
                         return;
                     }
 
