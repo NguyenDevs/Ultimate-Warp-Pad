@@ -43,11 +43,22 @@ public class DatabaseManager {
             try {
                 connect();
                 createTables();
+                migrate();
             } catch (SQLException e) {
                 plugin.getLogger().severe("Failed to initialize database: " + e.getMessage());
                 e.printStackTrace();
             }
         }, dbExecutor);
+    }
+
+    private void migrate() throws SQLException {
+        try (Statement stmt = connection.createStatement()) {
+            stmt.execute("ALTER TABLE warps ADD COLUMN IF NOT EXISTS cost_item_material VARCHAR(50) NOT NULL DEFAULT 'AIR'");
+        } catch (SQLException ignored) {
+        }
+        try (Statement stmt = connection.createStatement()) {
+            stmt.execute("UPDATE warps SET cost_type = 'VAULT' WHERE cost_type = 'MONEY'");
+        }
     }
 
     private void connect() throws SQLException {
