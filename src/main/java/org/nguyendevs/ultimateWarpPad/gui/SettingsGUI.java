@@ -22,10 +22,10 @@ import java.util.concurrent.ConcurrentHashMap;
 
 public class SettingsGUI {
 
+    private static final int SLOT_RANGE = 4;
     private static final int SLOT_ITEM1 = 9;
     private static final int SLOT_ITEM2 = 11;
-    private static final int SLOT_ITEM3 = 12;
-    private static final int SLOT_ITEM4 = 13;
+    private static final int SLOT_COST = 13;
     private static final int SLOT_ICON = 15;
     private static final int SLOT_DELETE = 17;
     private static final int SLOT_RETURN_CLOSE = 22;
@@ -108,7 +108,7 @@ public class SettingsGUI {
         return item;
     }
 
-    private ItemStack createCostItem(Warp warp) {
+    private ItemStack createCostItem(Warp warp, Player player) {
         Material mat = switch (warp.getCostType()) {
             case FREE -> Material.BARRIER;
             case XP -> Material.EXPERIENCE_BOTTLE;
@@ -120,7 +120,10 @@ public class SettingsGUI {
         };
         ItemStack item = new ItemStack(mat);
         ItemMeta meta = item.getItemMeta();
-        meta.displayName(messageManager.get("gui.settings.cost.name")
+        boolean canEdit = canEditCost(player, warp);
+        meta.displayName((canEdit
+                ? messageManager.get("gui.settings.cost.name")
+                : messageManager.get("gui.settings.cost.name").decoration(TextDecoration.STRIKETHROUGH, true))
                 .decoration(TextDecoration.ITALIC, false));
         String amountText = warp.getCost() < 0
                 ? messageManager.getRaw("gui.settings.cost.free")
@@ -142,6 +145,11 @@ public class SettingsGUI {
         lore.addAll(messageManager.getComponentList(lorePath).stream()
                 .map(c -> c.decoration(TextDecoration.ITALIC, false))
                 .toList());
+        if (!canEdit) {
+            lore.addAll(messageManager.getComponentList("gui.settings.cost.admin_disabled").stream()
+                    .map(c -> c.decoration(TextDecoration.ITALIC, false))
+                    .toList());
+        }
         meta.lore(lore);
         item.setItemMeta(meta);
         return item;
@@ -244,16 +252,17 @@ public class SettingsGUI {
     }
 
     private void handleCostClick(InventoryClickEvent event, Player player, GUI gui) {
+        if (!canEditCost(player, gui.warp)) return;
         if (event.isRightClick()) {
             handleCostAmountPrompt(player, gui);
         } else if (event.isShiftClick() && gui.warp.getCostType() == CostType.ITEM) {
             handleCostMaterialPrompt(player, gui);
         } else {
-            handleCostTypeCycle(gui);
+            handleCostTypeCycle(gui, player);
         }
     }
 
-    private void handleCostTypeCycle(GUI gui) {
+    private void handleCostTypeCycle(GUI gui, Player player) {
         Warp warp = gui.warp;
         CostType[] types = CostType.values();
         int next = (warp.getCostType().ordinal() + 1) % types.length;
@@ -265,8 +274,8 @@ public class SettingsGUI {
             warp.setCostItemMaterial(configManager.getDefaultCostItemMaterial());
         }
         warpManager.saveWarp(warp);
-        int slot = gui.warp.getType() == WarpType.ADMIN ? SLOT_ITEM2 : SLOT_ITEM3;
-        gui.getInventory().setItem(slot, createCostItem(warp));
+        int slot = gui.warp.getType() == WarpType.ADMIN ? SLOT_ITEM2 : SLOT_COST;
+        gui.getInventory().setItem(slot, createCostItem(warp, player));
     }
 
     private void handleCostAmountPrompt(Player player, GUI gui) {
@@ -294,7 +303,7 @@ public class SettingsGUI {
                 ? messageManager.getRaw("gui.settings.range.unlimited")
                 : newRange + " blocks";
         messageManager.send(player, "warp.range_changed", Map.of("range", rangeText));
-        gui.getInventory().setItem(SLOT_ITEM4, createRangeItem(warp, player));
+        gui.getInventory().setItem(SLOT_RANGE, createRangeItem(warp, player));
     }
 
     private void handleIconSelection(Player player, GUI gui) {
@@ -404,14 +413,12 @@ public class SettingsGUI {
             if (warp.getType() == WarpType.PLAYER) {
                 inventory.setItem(SLOT_ITEM1, createVisibilityItem(warp));
                 inventory.setItem(SLOT_ITEM2, createNameItem(warp));
-                if (canEditCost(player, warp)) {
-                    inventory.setItem(SLOT_ITEM3, createCostItem(warp));
-                }
-                inventory.setItem(SLOT_ITEM4, createRangeItem(warp, player));
+                inventory.setItem(SLOT_COST, createCostItem(warp, player));
+                inventory.setItem(SLOT_RANGE, createRangeItem(warp, player));
             } else {
                 inventory.setItem(SLOT_ITEM1, createNameItem(warp));
-                inventory.setItem(SLOT_ITEM2, createCostItem(warp));
-                inventory.setItem(SLOT_ITEM4, createRangeItem(warp, player));
+                inventory.setItem(SLOT_ITEM2, createCostItem(warp, player));
+                inventory.setItem(SLOT_RANGE, createRangeItem(warp, player));
             }
 
             inventory.setItem(SLOT_ICON, createIconItem(warp));
@@ -440,6 +447,7 @@ public class SettingsGUI {
                 }
                 case SLOT_DELETE -> handleDeletePrompt(player, this);
                 case SLOT_ICON -> handleIconSelection(player, this);
+                case SLOT_RANGE -> handleRangeCycle(player, this);
                 case SLOT_ITEM1 -> {
                     if (warp.getType() == WarpType.PLAYER) {
                         handleVisibilityToggle(player, this);
@@ -454,12 +462,11 @@ public class SettingsGUI {
                     }
                     handleCostClick(event, player, this);
                 }
-                case SLOT_ITEM3 -> {
+                case SLOT_COST -> {
                     if (warp.getType() == WarpType.PLAYER) {
                         handleCostClick(event, player, this);
                     }
                 }
-                case SLOT_ITEM4 -> handleRangeCycle(player, this);
             }
         }
     }
