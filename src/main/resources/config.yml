@@ -42,6 +42,8 @@ warp:
   # Sounds played when travel is cancelled (format: SOUND_NAME:volume:pitch)
   cancel-sounds:
     - "BLOCK_BEACON_DEACTIVATE:1.0:0.8"
+  # If false, players won't take fall damage while teleporting or after cancel/fall
+  fall-damage: false
 
 group-teleport:
   # Enable teleporting nearby players together
