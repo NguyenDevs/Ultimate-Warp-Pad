@@ -72,6 +72,7 @@ public class TravelTask extends BukkitRunnable {
         this.destAnimStarted = false;
         this.convergeTicks = 0;
         this.spiralTicks = 0;
+        UltimateWarpPad.FALL_DAMAGE_IMMUNE.add(player.getUniqueId());
     }
 
     @Override
@@ -104,7 +105,13 @@ public class TravelTask extends BukkitRunnable {
                 player.removePotionEffect(PotionEffectType.INVISIBILITY);
                 player.removePotionEffect(PotionEffectType.GLOWING);
                 player.removePotionEffect(PotionEffectType.REGENERATION);
-                UltimateWarpPad.FALL_DAMAGE_IMMUNE.remove(player.getUniqueId());
+                if (config.isFallDamage()) {
+                    UltimateWarpPad.FALL_DAMAGE_IMMUNE.remove(player.getUniqueId());
+                } else {
+                    int immunityTicks = fallImmunityTicks();
+                    Bukkit.getScheduler().runTaskLater(plugin, () ->
+                            UltimateWarpPad.FALL_DAMAGE_IMMUNE.remove(player.getUniqueId()), immunityTicks);
+                }
                 messageManager.sendTravel(player, "cancelled");
                 hideBossBarWithMessage("cancelled", Map.of());
                 playCancelSound();
@@ -317,6 +324,13 @@ public class TravelTask extends BukkitRunnable {
         this.cancel();
     }
 
+    private int fallImmunityTicks() {
+        double groundY = Math.floor(source.getY());
+        double fallDistance = Math.max(0, player.getY() - groundY);
+        int fallTicks = (int) Math.sqrt(fallDistance / 0.04);
+        return Math.max(fallTicks, 0) + 100;
+    }
+
     private void playCancelSound() {
         config.playSounds(source.getWorld(), source.getLocation(), config.getTravelCancelSounds());
     }
@@ -326,7 +340,13 @@ public class TravelTask extends BukkitRunnable {
     private void cleanup() {
         player.setCollidable(true);
         if (!landed) {
-            UltimateWarpPad.FALL_DAMAGE_IMMUNE.remove(player.getUniqueId());
+            if (config.isFallDamage()) {
+                UltimateWarpPad.FALL_DAMAGE_IMMUNE.remove(player.getUniqueId());
+            } else {
+                int immunityTicks = fallImmunityTicks();
+                Bukkit.getScheduler().runTaskLater(plugin, () ->
+                        UltimateWarpPad.FALL_DAMAGE_IMMUNE.remove(player.getUniqueId()), immunityTicks);
+            }
             messageManager.sendTravel(player, "cancelled");
             hideBossBarWithMessage("cancelled", Map.of());
             playCancelSound();
