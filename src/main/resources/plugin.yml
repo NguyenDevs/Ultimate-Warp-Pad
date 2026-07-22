@@ -41,6 +41,9 @@ permissions:
   uwp.user.create.<n>:
     description: Override max warps per player. Replace <n> with a number.
     default: false
+  uwp.user.cost:
+    description: Allow editing warp cost even when allow-player-edit-cost is disabled
+    default: op
   uwp.user.range.<n>:
     description: Add a custom range option to the range cycle. Replace <n> with a number.
     default: false

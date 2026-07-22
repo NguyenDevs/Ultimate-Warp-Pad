@@ -9,6 +9,7 @@ import org.bukkit.World;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.nguyendevs.ultimateWarpPad.model.CostType;
 
 import java.io.File;
 import java.io.InputStream;
@@ -49,6 +50,13 @@ public class ConfigManager {
     private List<String> travelStartSounds;
     private List<String> travelWarmupSounds;
     private List<String> travelCancelSounds;
+
+    private boolean allowPlayerEditCost;
+    private CostType defaultAdminWarpCostType;
+    private double defaultAdminWarpCost;
+    private CostType defaultPlayerWarpCostType;
+    private double defaultPlayerWarpCost;
+    private Material defaultCostItemMaterial;
 
     public ConfigManager(JavaPlugin plugin) {
         this.plugin = plugin;
@@ -91,6 +99,30 @@ public class ConfigManager {
         travelStartSounds = config.getStringList("warp.start-sounds");
         travelWarmupSounds = config.getStringList("warp.warmup-sounds");
         travelCancelSounds = config.getStringList("warp.cancel-sounds");
+
+        allowPlayerEditCost = config.getBoolean("cost.allow-player-edit-cost", false);
+        defaultAdminWarpCostType = parseCostType(config.getString("cost.admin-warp.type", "FREE"));
+        defaultAdminWarpCost = config.getDouble("cost.admin-warp.amount", -1);
+        defaultPlayerWarpCostType = parseCostType(config.getString("cost.player-warp.type", "XP"));
+        defaultPlayerWarpCost = config.getDouble("cost.player-warp.amount", -1);
+        defaultCostItemMaterial = readMaterialValue(config.getString("cost.item-material", "DIAMOND"));
+    }
+
+    private Material readMaterialValue(String name) {
+        if (name == null) return Material.DIAMOND;
+        try {
+            return Material.valueOf(name.toUpperCase());
+        } catch (IllegalArgumentException e) {
+            return Material.DIAMOND;
+        }
+    }
+
+    private CostType parseCostType(String type) {
+        try {
+            return CostType.valueOf(type.toUpperCase());
+        } catch (IllegalArgumentException e) {
+            return CostType.FREE;
+        }
     }
 
     public int getLaunchY() {
@@ -215,6 +247,30 @@ public class ConfigManager {
 
     public List<String> getTravelCancelSounds() {
         return travelCancelSounds;
+    }
+
+    public boolean isAllowPlayerEditCost() {
+        return allowPlayerEditCost;
+    }
+
+    public CostType getDefaultAdminWarpCostType() {
+        return defaultAdminWarpCostType;
+    }
+
+    public double getDefaultAdminWarpCost() {
+        return defaultAdminWarpCost;
+    }
+
+    public CostType getDefaultPlayerWarpCostType() {
+        return defaultPlayerWarpCostType;
+    }
+
+    public double getDefaultPlayerWarpCost() {
+        return defaultPlayerWarpCost;
+    }
+
+    public Material getDefaultCostItemMaterial() {
+        return defaultCostItemMaterial;
     }
 
     public void playSounds(World world, Location loc, List<String> sounds) {
