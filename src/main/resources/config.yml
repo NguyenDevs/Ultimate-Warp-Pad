@@ -92,3 +92,17 @@ max-warps-per-player: 20
 
 # Worlds where warp pads are disabled
 disabled-worlds: []
+
+# Default cost settings for warp creation
+# type: FREE, XP, VAULT, ITEM  |  amount: -1 = free, >0 = cost amount
+cost:
+  # Allow players to edit cost of their own warps
+  allow-player-edit-cost: false
+  # Default material used when cost type is ITEM
+  item-material: DIAMOND
+  admin-warp:
+    type: FREE
+    amount: -1
+  player-warp:
+    type: XP
+    amount: -1

@@ -18,6 +18,7 @@ public class Warp {
     private Location location;
     private CostType costType;
     private double cost;
+    private Material costItemMaterial;
     private int range;
     private Material icon;
     private List<UUID> trustedPlayers;
@@ -29,6 +30,7 @@ public class Warp {
         this.trustedPlayers = new ArrayList<>();
         this.costType = CostType.FREE;
         this.cost = -1;
+        this.costItemMaterial = Material.AIR;
         this.range = -1;
         this.icon = Material.NETHER_STAR;
         this.isPublic = false;
@@ -116,6 +118,14 @@ public class Warp {
 
     public void setCost(double cost) {
         this.cost = cost;
+    }
+
+    public Material getCostItemMaterial() {
+        return costItemMaterial;
+    }
+
+    public void setCostItemMaterial(Material costItemMaterial) {
+        this.costItemMaterial = costItemMaterial;
     }
 
     public int getRange() {
