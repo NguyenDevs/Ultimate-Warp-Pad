@@ -171,8 +171,11 @@ public class AdminWarpCommand implements CommandExecutor, TabCompleter {
         warp.setLocation(player.getLocation());
         warp.setType(WarpType.ADMIN);
         warp.setIcon(configManager.getDefaultAdminWarpIcon());
-        warp.setCostType(CostType.FREE);
-        warp.setCost(-1);
+        warp.setCostType(configManager.getDefaultAdminWarpCostType());
+        warp.setCost(configManager.getDefaultAdminWarpCost());
+        if (configManager.getDefaultAdminWarpCostType() == CostType.ITEM) {
+            warp.setCostItemMaterial(configManager.getDefaultCostItemMaterial());
+        }
         warp.setRange(-1);
 
         if (!warpManager.isSkyClear(player.getLocation())) {
