@@ -125,8 +125,11 @@ public class PlayerWarpCommand implements CommandExecutor, TabCompleter {
         warp.setLocation(player.getLocation());
         warp.setType(WarpType.PLAYER);
         warp.setIcon(configManager.getDefaultPlayerWarpIcon());
-        warp.setCostType(CostType.XP);
-        warp.setCost(-1);
+        warp.setCostType(configManager.getDefaultPlayerWarpCostType());
+        warp.setCost(configManager.getDefaultPlayerWarpCost());
+        if (configManager.getDefaultPlayerWarpCostType() == CostType.ITEM) {
+            warp.setCostItemMaterial(configManager.getDefaultCostItemMaterial());
+        }
         warp.setRange(1000);
 
         if (!UWPFlags.checkFlag(player.getLocation(), UWPFlags.UWP_PLACE)) {
@@ -216,7 +219,7 @@ public class PlayerWarpCommand implements CommandExecutor, TabCompleter {
             return;
         }
 
-        if (!warp.isOwner(player.getUniqueId())) {
+        if (!warp.isOwner(player.getUniqueId()) && !player.hasPermission("uwp.admin")) {
             messageManager.send(player, "warp.not_owner");
             playErrorSound(player);
             return;
